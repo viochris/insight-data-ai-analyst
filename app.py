@@ -578,7 +578,7 @@ if st.session_state.google_api_key:
             # Attempt to initialize the Gemini Model
             # We use specific parameters to ensure stability.
             st.session_state.llm = ChatGoogleGenerativeAI(
-                model="gemini-2.5-flash", 
+                model="gemini-3.5-flash", 
                 google_api_key=st.session_state.google_api_key,
                 # Temperature set to 0.3:
                 # Low temperature ensures the model is "focused" and "deterministic".
@@ -603,9 +603,9 @@ if st.session_state.google_api_key:
             if "api_key" in error_str or "403" in error_str or "permission denied" in error_str:
                  st.error("🔑 **Authentication Failed.** Your API Key appears to be invalid or inactive. Please check specifically for typos.", icon="🚫")
 
-            # Case 2: Model Not Found (e.g., if 'gemini-2.5-flash' is restricted or misspelled)
+            # Case 2: Model Not Found (e.g., if 'gemini-3.5-flash' is restricted or misspelled)
             elif "not found" in error_str or "404" in error_str:
-                 st.error(f"🤖 **Model Error.** The model 'gemini-2.5-flash' is not accessible with this key/region. Try using 'gemini-1.5-flash'.", icon="❓")
+                 st.error(f"🤖 **Model Error.** The model 'gemini-3.5-flash' is not accessible with this key/region. Try using 'gemini-1.5-flash'.", icon="❓")
 
             # Case 3: Connection / Network Issues
             elif "connection" in error_str or "failed to connect" in error_str:
@@ -854,7 +854,7 @@ if prompt_text := st.chat_input("💬 Ask questions about your data..."):
                 elif "api_key" in error_str or "403" in error_str or "permission denied" in error_str:
                     st.error("🔑 **Authentication Failed.** Please check if your Google API Key is correct/active.", icon="🚫")
 
-                # Case 3: Model Not Found (e.g., using gemini-2.5-flash if not available)
+                # Case 3: Model Not Found (e.g., using gemini-3.5-flash if not available)
                 elif "not found" in error_str or "404" in error_str:
                     st.error("🤖 **Model Error.** The specified AI model version is not available. Try changing the model version.", icon="❓")
 
