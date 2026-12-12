@@ -485,7 +485,7 @@ if st.session_state.agent_memory is None:
 # 5. PANDAS AGENT & PROMPT ENGINEERING
 # ==============================================================================
 # Initialize the Pandas DataFrame agent once data is loaded in session state
-if "agent_executor" not in st.session_state and st.session_state.final_df:
+if "agent_executor" not in st.session_state and st.session_state.final_df and st.session_state.llm is not None:
     try:
         # Custom system prompt enforcing language output, ReAct format, and deep analysis
         custom_prefix = f"""
