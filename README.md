@@ -108,7 +108,7 @@ Errors are caught in five places, and each shows a friendly message instead of a
 * **API Key Protection:** Entering a different API key does the same wipe as a hard reset, so everything is created again with the new key.
 
 ### 📖 Built-in Help
-The sidebar contains four collapsible panels under **Help & Guidelines**: a **Data Quality & Format Guide**, a **Data Source Priority** guide, a **How To Use** guide with a tip about changing the language, and an **FAQ** with five questions. They sit above a footer with the author name and LinkedIn and email links.
+The sidebar contains four collapsible panels under **Help & Guidelines**: a **Data Quality & Format Guide**, a **Data Source Priority** guide, a **How To Use** guide with a tip about changing the language, and an **FAQ** with six questions (original files, code execution, messy data, response time, data sent to Google, and changing the language). They sit above a footer with the author name and LinkedIn and email links.
 
 ---
 
