@@ -52,6 +52,8 @@ def reset_conversation():
     the uploaded data or re-initializing the model.
     """
     st.session_state.messages = []
+    if st.session_state.agent_memory is not None:
+        st.session_state.agent_memory.clear()    
     st.toast("Chat history cleared!", icon="🧹")
 
 
