@@ -8,7 +8,6 @@ import io
 # Data manipulation, visualization, and core web framework
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 import streamlit as st
 
 # LangChain Pandas agent, Google Gemini chat model, callbacks, and memory
@@ -447,7 +446,7 @@ if st.session_state.google_api_key:
             if "api_key" in error_str or "403" in error_str or "permission denied" in error_str:
                 st.error("🔑 **Authentication Failed.** Your API Key appears to be invalid or inactive. Please check specifically for typos.", icon="🚫")
             elif "not found" in error_str or "404" in error_str:
-                st.error("🤖 **Model Error.** The model 'gemini-3.5-flash' is not accessible with this key/region. Try using 'gemini-1.5-flash'.", icon="❓")
+                st.error("🤖 **Model Error.** The model 'gemini-3.5-flash' is not accessible with this key/region. Try using 'gemini-3.5-flash'.", icon="❓")
             elif "connection" in error_str or "failed to connect" in error_str:
                 st.error("🌐 **Connection Error.** Failed to reach Google Servers. Please check your internet connection.", icon="📡")
             elif "429" in error_str or "quota" in error_str:
