@@ -17,7 +17,14 @@ from langchain_community.callbacks.streamlit import StreamlitCallbackHandler
 from langchain_classic.memory import ConversationBufferMemory
 
 # Custom utility functions from local module
-from function import init_state, reset_conversation, reset_state, change_on_api_key, read_files, change_on_lan
+from function import (
+    init_state,
+    reset_conversation,
+    reset_state,
+    change_on_api_key,
+    read_files,
+    change_on_lan
+)
 
 
 # ==============================================================================
@@ -508,7 +515,8 @@ if "agent_executor" not in st.session_state and st.session_state.final_df:
             Observation: <The Result>
             Final Answer: <Your natural explanation>
         - **CRITICAL RULE:** After receiving the `Observation:`, you **MUST** immediately start your response with `Final Answer:`. **DO NOT** write `Thought:` again. If you write `Thought:` without an `Action:`, the system will crash.
-        - **IMPORTANT:** 1. NEVER paste the raw Python code inside the "Final Answer". The code is for the tool, not the user.
+        - **IMPORTANT:** 
+          1. NEVER paste the raw Python code inside the "Final Answer". The code is for the tool, not the user.
           2. If plotting, just create the plot object (e.g., `df.plot()`). Do NOT say "Here is the code". Just say "I have visualized the data...".
 
         **CASE B: GENERAL CONVERSATION** (e.g., "Hello", "Thanks", "Who are you?")
@@ -578,7 +586,7 @@ for i, msg in enumerate(st.session_state.messages):
 # Capture and process incoming natural language analysis queries
 if prompt_text := st.chat_input("💬 Ask questions about your data..."):
     
-    # Guard Clause: Ensure at least one dataset is loaded
+    # Guard Clauses: Ensure dataset, LLM, and agent executor are all active
     if not st.session_state.final_df:
         st.warning("⚠️ No data found! Please upload a file or URL in the sidebar first.", icon="🚫")
 
@@ -598,6 +606,7 @@ if prompt_text := st.chat_input("💬 Ask questions about your data..."):
             try:
                 st_callback = StreamlitCallbackHandler(st.container())
 
+                # Reset any leftover Matplotlib figures before invoking the agent
                 plt.close("all")
 
                 response = st.session_state.agent_executor.invoke(
