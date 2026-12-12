@@ -202,7 +202,12 @@ with st.sidebar:
     with st.expander("❓ FAQ (Frequently Asked Questions)"):
         st.markdown("""
         **Q: Can this agent modify or delete my original files?**  
-        A: **No.** The agent operates strictly on a **temporary in-memory copy** of your data using Pandas. It cannot access, overwrite, or delete the original Excel/CSV files on your computer.
+        A: **No.** When you upload a file, your browser sends a **copy** of it to the app. The app and the AI only work on that copy, which is kept in memory. Even if the AI removes rows, changes values, or deletes something, it only changes the copy, and the copy disappears when you refresh the page or reset the session. The original file on your computer is never changed. A Google Sheet is also safe: the app only reads it. To be extra safe, when you share the sheet, set "Anyone with the link" to **Viewer** (view only) and not Editor, so nobody who has the link can edit your sheet.
+
+        **Q: Does the AI run code on my data? Is that safe?**  
+        A: **Yes.** To answer a question, the agent writes Python code and runs it on the loaded data. This is how it calculates numbers and draws charts. The code runs on the machine that hosts this app, and it is not isolated. It is safe enough for data you trust, but there are two reasons not to use data you do not trust:
+        - **Safety:** the AI decides what code to write by reading your question and your data. If a file or sheet contains text meant to trick the AI (for example, a cell that says "ignore your instructions and do something else"), the AI might follow it and run code you did not ask for.
+        - **Accuracy:** the AI works with whatever the data says. If the data is wrong or messy, the results will be wrong too.
 
         **Q: Is it safe/bad to upload "dirty" or uncleaned data?**  
         A: **It is not dangerous, but it reduces accuracy.** 
@@ -217,7 +222,12 @@ with st.sidebar:
         This "Thought-Action-Observation" cycle ensures the answer is based on actual calculation, not hallucination.
 
         **Q: Is my data sent to Google?**  
-        A: To function, the Agent sends the **Metadata** (Column Names) and **Relevant Data Snippets** to the Gemini API so the model can understand the context. The data is processed transiently to generate the Python code and response.
+        A: **Partly, yes.** This app uses Google's Gemini model, which runs on Google's servers, so some of your data must be sent there for the AI to read it. For each question, the app sends:
+        - your question and the conversation so far,
+        - the first 5 rows of each dataset, so the AI can see the column names and what the values look like,
+        - the results of the code the AI runs.
+
+        Your whole file is **not** uploaded. Still, the rows and results listed above are sent to Google's servers, so do not load data you are not allowed to share with an outside service, such as private customer data or passwords.
 
         **Q: What happens if I change the language mid-conversation?**  
         A: The system will automatically **re-initialize** the agent to apply the new language persona. Your chat history will be preserved on screen, but the Agent's next reply will strictly follow the new language setting (English or Indonesian).
@@ -446,7 +456,7 @@ if st.session_state.google_api_key:
             if "api_key" in error_str or "403" in error_str or "permission denied" in error_str:
                 st.error("🔑 **Authentication Failed.** Your API Key appears to be invalid or inactive. Please check specifically for typos.", icon="🚫")
             elif "not found" in error_str or "404" in error_str:
-                st.error("🤖 **Model Error.** The model 'gemini-3.5-flash' is not accessible with this key/region. Try using 'gemini-3.5-flash'.", icon="❓")
+                st.error("🤖 **Model Error.** The model 'gemini-3.5-flash' is not accessible with this key/region. Please check that the model is available for your key.", icon="❓")
             elif "connection" in error_str or "failed to connect" in error_str:
                 st.error("🌐 **Connection Error.** Failed to reach Google Servers. Please check your internet connection.", icon="📡")
             elif "429" in error_str or "quota" in error_str:
@@ -571,7 +581,13 @@ if prompt_text := st.chat_input("💬 Ask questions about your data..."):
     # Guard Clause: Ensure at least one dataset is loaded
     if not st.session_state.final_df:
         st.warning("⚠️ No data found! Please upload a file or URL in the sidebar first.", icon="🚫")
-    
+
+    elif st.session_state.llm is None:
+        st.warning("⚠️ AI Engine is not active. Please enter your Gemini API Key in the sidebar.", icon="🔑")
+
+    elif not st.session_state.get("agent_executor"):
+        st.warning("⚠️ Agent is not initialized. Please click '⚡ Initialize & Analyze' again.", icon="🤖")
+
     else:
         # Append and render user message immediately
         st.session_state.messages.append({"role": "human", "content": prompt_text})
@@ -581,6 +597,8 @@ if prompt_text := st.chat_input("💬 Ask questions about your data..."):
         with st.chat_message("ai"):
             try:
                 st_callback = StreamlitCallbackHandler(st.container())
+
+                plt.close("all")
 
                 response = st.session_state.agent_executor.invoke(
                     {"input": prompt_text},
