@@ -544,7 +544,6 @@ if "agent_executor" not in st.session_state and st.session_state.final_df and st
             llm=st.session_state.llm,
             df=st.session_state.final_df,
             allow_dangerous_code=True,
-            handle_parsing_errors=True,
             prefix=custom_prefix,
             agent_executor_kwargs={
                 "memory": st.session_state.agent_memory,
