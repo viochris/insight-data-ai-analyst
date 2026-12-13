@@ -20,13 +20,13 @@ Pandas is a Python library for working with tables of data. An agent is a langua
 > 🔗 **Try it live:** [InsightData on Streamlit Cloud](https://insight-data-ai-analyst.streamlit.app/). You will need your own Google Gemini API key.
 
 ### ✨ At a Glance
-* 💬 **Ask in plain language.** Type a question about your data in everyday words, for example "What is the average rating per style?". The agent turns it into Pandas code, runs the code on your loaded data, and writes the result back as a normal sentence, so no programming knowledge is needed.
-* 📂 **Many data sources.** You can upload one or several `.csv` and `.xlsx` files, paste a public Google Sheets link, or paste a direct link to a `.csv` file. Each uploaded file becomes its own table that the agent can work with, and a link is read as one table.
-* 📈 **Charts on request.** Ask for a plot in plain words, for example "Show the top 5 styles as a bar chart". The chart appears directly in the chat, and a **📥 Download Plot** button under it saves the chart as a PNG image, so it can go straight into a report.
-* 🧬 **Remembers the conversation.** A buffer memory keeps the whole conversation and gives it to the agent with every new question, so you can ask follow-ups such as "Now only for the top 3" without repeating yourself. The memory can be wiped with the Clear Conversation button.
-* 🌐 **Choose the answer language.** Pick English or Indonesian in the sidebar. A rule in the prompt makes the agent answer in the chosen language even when the question is written in the other one, and the language can be changed at any time without loading the data again.
-* 🔎 **Deep Dive analysis.** When you ask "Why?", the agent is told to check the data and not to guess. It looks at other columns, such as price or rating, and compares averages and counts, so the explanation is backed by numbers from your own data.
-* 🧹 **Automatic cleaning.** When data is loaded, the app removes rows and columns that are completely empty, and rows that are exact duplicates of another row. A pop-up message tells you how many were removed, which prevents many errors that messy files cause.
+* 💬 **Ask in plain language.** Type a question about your data, and the agent writes and runs the Pandas code for you.
+* 📂 **Many data sources.** Upload `.csv` and `.xlsx` files (several at once), paste a public Google Sheets link, or paste a direct `.csv` link.
+* 📈 **Charts on request.** Ask for a plot and the chart appears in the chat with a **📥 Download Plot** button.
+* 🧬 **Remembers the conversation.** A buffer memory lets you ask follow-up questions.
+* 🌐 **Choose the answer language.** English or Indonesian, enforced by a prompt rule.
+* 🔎 **Deep Dive analysis.** "Why?" questions are answered with correlations and averages, not guesses.
+* 🧹 **Automatic cleaning.** Completely empty rows and columns and exact duplicate rows are removed on load.
 
 ---
 
@@ -34,10 +34,10 @@ Pandas is a Python library for working with tables of data. An agent is a langua
 
 ### 🧠 Pandas ReAct Agent
 The agent is created with `create_pandas_dataframe_agent` from `langchain-experimental`. ReAct is a text-based loop in which the model writes its reasoning and its next action as text, the app runs the action, and the result is given back to the model:
-1.  **Thought:** The model reads the question and plans the analysis in words, for example which columns it needs and which calculation to run.
-2.  **Action:** The model writes Python code for its only tool, `python_repl_ast`, which runs the code with the loaded DataFrames in reach (`df1`, `df2`, and so on).
-3.  **Observation:** The result of the code (numbers, tables, or a plot) goes back to the model, which reads it to decide whether it has enough information or needs another step.
-4.  **Final Answer:** When the model has enough information, it writes the answer in the selected language, with a short insight and not only the raw numbers.
+1.  **Thought:** The model analyzes the question and plans the analysis.
+2.  **Action:** The model writes Python code for its only tool, `python_repl_ast`, which runs the code with the loaded DataFrames in reach.
+3.  **Observation:** The result of the code (numbers, tables, or a plot) goes back to the model.
+4.  **Final Answer:** The model writes the answer with a short insight.
 
 LangChain's `AgentExecutor` stops an agent after 15 steps for one question. Each loaded dataset is available to the code under a fixed name: `df1` for the first one, then `df2`, `df3`, and so on.
 
@@ -51,21 +51,21 @@ The app builds a custom prompt in front of LangChain's standard Pandas agent ins
     * For general conversation, such as a greeting, the agent skips the tool and goes straight to the final answer.
 * **Smart context:** Create a new Matplotlib plot whenever the user asks for one or changes a previous one, and always add a brief insight to the answer.
 * **Deep Dive logic:** For "Why?", "Reason?", or "Explain the trend?", investigate correlations with other columns in code and compare averages or counts, instead of using general assumptions.
-* **Memory:** The conversation so far is inserted into the prompt as the chat history, so the agent can see what was asked and answered before. This is what makes follow-up questions possible.
+* **Memory:** The conversation so far is inserted into the prompt as the chat history.
 
 The model is `gemini-3.5-flash` with a temperature of `0.3`. Temperature controls how much randomness the model uses when it writes, and a low value keeps the generated code and answers consistent.
 
 ### 🧬 Conversation Memory
 * **Buffer memory:** The agent uses LangChain's `ConversationBufferMemory`. It keeps the whole conversation in order, not a summary, and gives it to the agent with every new question. Follow-up questions such as *"Now only for the top 3"* can therefore refer to earlier answers.
 * **Cost of memory:** Because the full conversation is sent each time, long conversations use more tokens and more API quota.
-* **Lives in the session:** The memory is kept in Streamlit session state. It lasts as long as the browser tab, it is lost on refresh, and it is separate for each visitor.
+* **Lives in the session:** The memory is kept in Streamlit session state. It lasts as long as the browser tab and is lost on refresh.
 * **What keeps and what wipes it:** A language change and adding new data keep the memory. The **Clear Conversation** button, the **Hard Reset System** button, and changing the API key wipe it.
 
 ### 🌐 Multilingual Intelligence
-* **Language selector:** A drop-down in the sidebar, under the API key field, offers **English** (default) and **Indonesian**. The choice is used when the agent is built, and changing it rebuilds the agent right away.
+* **Language selector:** A drop-down in the sidebar offers **English** (default) and **Indonesian**.
 * **Strict language rule:** The prompt contains a dedicated rule filled in with the selected language. It tells the agent to ignore the language of the question for the final answer. The first gallery screenshot shows this: the question is in Indonesian, and the answer is in English because English is selected.
 * **Live switching:** Changing the language rebuilds the agent with the new setting. The loaded data, the chat on the screen, and the memory stay in place, so there is no need to load the data again. The next answer uses the new language.
-* **Instruction-based:** The rule is part of the prompt. It strongly guides the model, but it is not a technical filter that checks every answer, so in rare cases the model could still answer in the other language.
+* **Instruction-based:** The rule is part of the prompt. It guides the model and is not a technical filter.
 
 ### 📊 Auto-Visualization & Download
 * **Generative plotting:** Ask *"Show me the sales trend"* or *"Plot the top 5 most sold products"*, and the agent writes Matplotlib code (Pandas plotting also uses Matplotlib). Seaborn is installed as well, so the agent can use it in its code.
@@ -83,7 +83,7 @@ The model is `gemini-3.5-flash` with a temperature of `0.3`. Temperature control
 * **Auto-cleaning:** On load, rows and columns that are completely empty are removed, and then exact duplicate rows are removed. A toast message reports how many were removed.
 * **Validation:** A file that cannot be read, a file with no data, and a file that contains only empty values are skipped with a warning.
 * **Mode switching:** When the user loads files after a Google Sheets import, the earlier sheet data is cleared. When the user loads a URL, the earlier data is replaced. Switching the source clears the loaded data only. It does not clear the conversation memory.
-* **Data stays in memory:** The data is processed in the memory of the app session and is not saved to disk by the app. It is removed when the session ends, when you refresh the page, or when you use **Hard Reset System**.
+* **Data stays in memory:** The data is processed in the memory of the app session and is not saved to disk by the app.
 
 ### 👁️ Transparent Reasoning
 * **Streamlit Callback Handler:** The app shows the agent's tool calls live as cards under the question. A card title is the tool name followed by the start of the tool input, which for this agent is the beginning of the Python code. Opening a card shows the result of the tool.
@@ -99,7 +99,7 @@ Errors are caught in five places, and each shows a friendly message instead of a
 * **Answering a question:** an exceeded quota, an invalid key, a model that is not available, a parsing error, an error in the code that the agent wrote, or any other error.
 * **Self-correction:** If the agent's code fails, the error text goes back to the model as an observation, and it can write corrected code. If the model's text does not follow the expected format, `handle_parsing_errors=True` sends a correction message to the model instead of stopping. Both retries are limited by the 15-step limit.
 * **Guard messages:** If a question is sent when no data is loaded, when the AI engine is not active (no API key), or when the agent is not ready, the app shows a clear warning that says what to do (load data, enter the key, or click **Initialize & Analyze** again) instead of running the question and failing.
-* **Security of the key:** The API key is typed into a masked password field (the characters are hidden, and an eye icon can reveal them) and is kept only in the session state of the browser tab, not in a file or a database.
+* **Security of the key:** The API key is typed into a masked password field and is kept only in the session state of the browser tab.
 
 ### ⚡ Session & State Management
 * **Singleton pattern:** The model, the memory, the DataFrames, and the agent are created once per session and reused. The agent is rebuilt only when the data or the language changes.
@@ -118,19 +118,19 @@ InsightData is built around a common situation: the answer a person needs is ins
 
 ### 📉 The Problems
 1. **Analysis needs code or complex formulas.** A manager or a student who wants the average rating per category, or a chart of the top items, must know Pandas or advanced spreadsheet features, or ask someone else.
-2. **Charts are a separate step.** Even after getting a number, the person must open another tool to draw the chart, adjust it, and export it as an image.
-3. **"Why?" is the hard question.** Numbers show what happened, but not why. A normal chatbot answers "why" with general assumptions that may sound convincing but may not match the data at all.
-4. **A one-shot answer does not allow a conversation.** Real analysis comes in steps: a question, a follow-up, a refinement. An assistant that forgets the last question cannot take part in that.
-5. **Data comes from different places.** It may be a file on a computer, a Google Sheet that a team keeps online, or a link to a CSV file, and each place normally needs a different way to open it.
-6. **The answer should come in the reader's language.** The person who asks, the person who reads the answer, and the language of the data are not always the same.
+2. **Charts are a separate step.** Even after getting a number, the person must open another tool to draw and export a chart.
+3. **"Why?" is the hard question.** A normal chatbot answers "why" with general assumptions that may not match the data.
+4. **A one-shot answer does not allow a conversation.** Real analysis comes in steps, and an assistant that forgets the last question cannot take part in it.
+5. **Data comes from different places.** It may be a file on a computer, a Google Sheet, or a link to a CSV.
+6. **The answer should come in the reader's language.**
 
 ### 💡 The Solution
 1. 💬 **Addressing the code barrier.** The agent translates a question into Pandas code, runs it, and reports the result in plain sentences.
-2. 📈 **Addressing the chart step.** The agent can draw a chart in the same answer, and the app adds a download button, so the chart can be saved as an image right away.
+2. 📈 **Addressing the chart step.** The agent can draw a chart in the same answer, and the app adds a download button.
 3. 🔎 **Addressing "why".** The Deep Dive rule makes the agent check correlations and averages in the data before it explains a trend.
-4. 🧬 **Addressing the lack of conversation.** A buffer memory keeps the conversation, so follow-up questions work without repeating the context.
-5. 🗂️ **Addressing the sources.** The app accepts several uploaded files, a Google Sheets link, and a direct CSV link, and turns each of them into a table that the agent can use.
-6. 🌐 **Addressing the language.** A language selector and a strict prompt rule control the answer language, so the user decides the language and not the question.
+4. 🧬 **Addressing the lack of conversation.** A buffer memory keeps the conversation, so follow-up questions work.
+5. 🗂️ **Addressing the sources.** The app accepts files, Google Sheets links, and direct CSV links.
+6. 🌐 **Addressing the language.** A language selector and a strict prompt rule control the answer language.
 
 ### 🧩 Problem, Solution, and Where It Lives in the Code
 
@@ -149,12 +149,12 @@ The goal is to let anyone analyze a spreadsheet by asking questions, and to keep
 ---
 
 ## 🛠️ Tech Stack
-* **LLM:** Google Gemini 3.5 Flash (`gemini-3.5-flash`, `temperature=0.3`, via `ChatGoogleGenerativeAI`). The model reads the question, plans the steps, writes the Python code, and writes the final answer. The low temperature keeps its output consistent.
-* **Framework:** Streamlit, which builds the web page (sidebar, chat, file uploader, buttons) from Python and keeps the session state.
-* **Orchestration:** LangChain, with the Pandas DataFrame agent from `langchain-experimental`, which connects the model, the Python tool, the prompt, and the memory in one loop.
-* **Data processing:** Pandas, which holds each dataset as a table and does the calculations, with `openpyxl` to read Excel files.
-* **Visualization:** Matplotlib, which draws the charts that the agent asks for. Seaborn is also installed, and the agent can use it in its code.
-* **Memory:** `ConversationBufferMemory`, which stores the whole conversation so far and gives it to the agent with every question.
+* **LLM:** Google Gemini 3.5 Flash (`gemini-3.5-flash`, `temperature=0.3`, via `ChatGoogleGenerativeAI`).
+* **Framework:** Streamlit.
+* **Orchestration:** LangChain, with the Pandas DataFrame agent from `langchain-experimental`.
+* **Data processing:** Pandas, with `openpyxl` for Excel files.
+* **Visualization:** Matplotlib (Seaborn is also installed).
+* **Memory:** `ConversationBufferMemory`.
 
 ### 🧩 Component Roles
 
@@ -173,12 +173,12 @@ The goal is to let anyone analyze a spreadsheet by asking questions, and to keep
 ---
 
 ## 🚀 How It Works
-1.  **Setup:** The user enters a Google Gemini API key in the sidebar and selects the answer language (English or Indonesian).
-2.  **Load data:** The user uploads files or pastes a link and clicks **⚡ Initialize & Analyze**. The app reads the data and removes empty rows, empty columns, and duplicates.
-3.  **Agent:** The app builds the Pandas agent with the cleaned data, the custom prompt in the selected language, and the memory.
-4.  **Ask:** The user types a question in the chat box at the bottom of the page.
-5.  **Think and act:** The agent writes Python code, the code runs on the data, and the agent reads the result. It repeats this until it has enough information to answer.
-6.  **Answer:** The answer is shown in the chat. When a chart was drawn, the chart and a download button are shown with it. The question and the answer are then added to the memory.
+1.  **Setup:** The user enters a Google Gemini API key and selects the answer language.
+2.  **Load data:** The user uploads files or pastes a link and clicks **⚡ Initialize & Analyze**. The app reads and cleans the data.
+3.  **Agent:** The app builds the Pandas agent with the data, the prompt, and the memory.
+4.  **Ask:** The user types a question in the chat box.
+5.  **Think and act:** The agent writes and runs Python code, reads the result, and repeats until it can answer.
+6.  **Answer:** The answer is shown with a chart and a download button when a chart was drawn, and the memory is updated.
 
 ### 🔎 The Workflow in Detail
 **Loading the data (when you click Initialize & Analyze)**
@@ -189,14 +189,14 @@ The goal is to let anyone analyze a spreadsheet by asking questions, and to keep
 
 **Preparing the engine**
 1.  **Model.** As soon as an API key is entered, the app creates the `gemini-3.5-flash` model once and shows a toast. Until a key exists, a warning asks for it.
-2.  **Memory.** The app creates the buffer memory once per session. It starts empty and then collects the conversation as questions are asked.
+2.  **Memory.** The app creates the buffer memory once.
 3.  **Agent.** Once data is loaded, the app builds the custom prompt with the selected language and creates the Pandas agent with the DataFrames, the memory, and parsing error recovery.
 
 **Answering a question**
-1.  **Guard.** If no data is loaded, if the AI engine is not active, or if the agent is not ready, the app shows a warning that says what to do and stops, instead of running the question.
+1.  **Guard.** If no data is loaded, the app shows a warning and stops.
 2.  **Thinking and acting.** The agent writes Python code for `python_repl_ast`, the code runs, and the observation goes back to the agent. Tool cards show these steps.
 3.  **Chart.** If a Matplotlib figure is open when the agent finishes, the app shows it, saves it as a PNG, and adds the download button.
-4.  **Answering.** The agent writes `Final Answer:` in the selected language, and the app shows it under the tool cards.
+4.  **Answering.** The agent writes `Final Answer:` in the selected language and the app shows it.
 5.  **Remembering.** The question and the answer are added to the chat on the screen and to the memory. A chart is stored with its message.
 
 ### 🔄 Application Flowchart
@@ -227,17 +227,17 @@ The page uses a centered layout. The browser tab is titled "InsightData: AI Anal
 
 **Sidebar**
 * **⚙️ App Settings:**
-    * **🔑 Gemini API Key:** A password field with a help tooltip. Changing the key wipes the chat, the data, the memory, and the agent. The data must be loaded again with **Initialize & Analyze** after the key is changed.
-    * **🗣️ AI Response Language:** A drop-down with English (default) and Indonesian. Changing it rebuilds the agent. The loaded data, the chat, and the memory stay, so you can switch the language in the middle of a conversation.
+    * **🔑 Gemini API Key:** A password field with a help tooltip. Changing the key wipes the chat, the data, the memory, and the agent.
+    * **🗣️ AI Response Language:** A drop-down with English (default) and Indonesian. Changing it rebuilds the agent.
 * **🛠️ Session Controls:**
-    * **🧹 Clear Conversation:** Clears the chat and the memory of the agent, and keeps the loaded data. Use it when you want to ask about something else with the same data.
-    * **🔴 Hard Reset System:** A highlighted (primary) button that wipes the chat, the data, and the memory. The API key stays in its field, so the model is created again by itself, but the data must be loaded again.
+    * **🧹 Clear Conversation:** Clears the chat and the memory of the agent, and keeps the loaded data.
+    * **🔴 Hard Reset System:** A highlighted (primary) button that wipes the chat, the data, and the memory.
 * **📊 Data Source:** Two tabs, **📂 Upload File** (a multi-file uploader for `.csv` and `.xlsx`) and **🔗 Cloud / URL** (a text box for a link). A status box under the tabs tells the user what was detected: files ready, a valid Google Sheets link, a valid direct CSV link, an invalid link, or that the app is waiting for data.
-* **⚡ Initialize & Analyze:** Loads the data and builds the agent. It is disabled until a file or a link is present. A status box above it tells what was detected: files ready, a valid link, an invalid link, or that the app is waiting for data.
-* **ℹ️ Help & Guidelines:** Four collapsible panels (Data Quality & Format Guide, Data Source Priority, How To Use, and FAQ) and a footer with the author name and the LinkedIn and email links.
+* **⚡ Initialize & Analyze:** Loads the data and builds the agent. It is disabled until a file or a link is present.
+* **ℹ️ Help & Guidelines:** The four collapsible panels and the footer.
 
 **Main area**
-* **Heading and introduction:** The title, a welcome text, and the supported formats (`.csv`, `.xlsx`). The welcome text explains that you can upload CSV or Excel files and ask questions in plain English, and that the agent can analyze data, calculate metrics, and generate Python code to visualize trends.
+* **Heading and introduction:** The title, a welcome text, and the supported formats (`.csv`, `.xlsx`).
 * **Status boxes:** While no data is loaded, a blue "Awaiting Data Source" box explains what to do. When files or a link are detected but not yet loaded, a box asks the user to click **Initialize & Analyze**.
 * **Chat area:** Earlier questions and answers, the chat box "Ask questions about your data...", and, for a new question, the live tool cards, the chart when there is one, and the answer.
 
@@ -255,8 +255,8 @@ The page uses a centered layout. The browser tab is titled "InsightData: AI Anal
 
 ### 📋 Prerequisites
 * **Python** 3.11 or newer. `langchain-classic`, which the app uses for the memory, requires it.
-* **Package manager:** pip, which comes with Python and installs the libraries listed in `requirements.txt`.
-* A **Google Gemini API Key**, which you can create in Google AI Studio. It is subject to the quota limits of your Google account or plan, and the free tier has rate limits.
+* **Package Manager** pip
+* A **Google Gemini API Key** (subject to the quota limits of your Google account or plan)
 * An internet connection, since the app calls the Gemini API and can read Google Sheets and CSV links
 
 ### 🛠️ Setup
@@ -299,20 +299,20 @@ insight-data-ai-analyst/
 ### 🚀 Usage Guide
 
 1.  **Configuration (Sidebar):**
-    * Enter your **Google Gemini API Key** in the password field at the top of the sidebar.
-    * Select your **AI Response Language** (English or Indonesian) from the drop-down. You can change it later.
+    * Enter your **Google Gemini API Key**.
+    * Select your **AI Response Language** (English or Indonesian).
 2.  **Load Data:**
-    * **Option A:** Upload one or more `.csv` or `.xlsx` files in the **Upload File** tab, by dragging them into the box or by clicking **Browse files**.
-    * **Option B:** Paste a public Google Sheets link or a direct `.csv` link in the **Cloud / URL** tab. A Google Sheet must be shared as "Anyone with the link", and the Viewer role is enough.
-    * Click **"⚡ Initialize & Analyze"** to load the data and build the agent. Wait until the data is loaded before you ask questions.
+    * **Option A:** Upload `.csv` or `.xlsx` files in the **Upload File** tab.
+    * **Option B:** Paste a public Google Sheets link or a direct `.csv` link in the **Cloud / URL** tab.
+    * Click **"⚡ Initialize & Analyze"** to load the data and build the agent.
 3.  **Query:**
     * Type your question naturally (e.g., *"What is the total revenue?"* or *"Visualize the correlation between price and rating"*).
-    * Watch the tool cards that appear under your question to follow the steps of the agent. Each card shows a tool and the start of its input, and opening a card shows the result.
-    * Ask a follow-up question if you want. The agent remembers the conversation, so you can refer to earlier answers.
+    * Watch the tool cards that appear under your question to follow the steps of the agent.
+    * Ask a follow-up question if you want. The agent remembers the conversation.
 4.  **Manage:**
     * Use **"🧹 Clear Conversation"** to start a fresh topic. The chat and the memory are cleared, and the data stays loaded.
     * Use **"🔴 Hard Reset System"** to wipe the data, the chat, and the memory, then load the data again.
-    * Change the **AI Response Language** at any time. No reloading is needed, and the data, the chat, and the memory stay.
+    * Change the **AI Response Language** at any time. No reloading is needed.
 
 ---
 
@@ -320,16 +320,16 @@ insight-data-ai-analyst/
 
 ### 1. Data Hygiene (Crucial)
 To ensure the AI understands your data, your file **MUST** follow these rules:
-* **🚫 No merged cells:** Unmerge all cells. When a file is read, only the first cell of a merged area keeps its value and the others become empty, and merged headers confuse the AI about which column a value belongs to.
+* **🚫 No merged cells:** Unmerge all cells. Merged headers confuse the AI.
 * **📝 Single-row header:** The first row must be the header. Avoid multi-level headers (for example, "Sales" with "Q1" and "Q2" below it).
 * **🔢 Consistent data types:** Do not mix text and numbers in one column. Use `1000` and not `1,000`, `2k`, or `USD 500`.
-* **📅 Standard date formats:** Use formats such as `YYYY-MM-DD` or `DD/MM/YYYY`. A consistent format makes it easier for the agent to sort by date and to plot trends over time.
-* **📄 Clean structure:** Heavily formatted reports meant for printing (title rows, notes, subtotals, and empty spacer rows) usually produce poor results. Use a plain table with one record per row.
-* **📑 One sheet per Excel file:** Only the first sheet of an Excel file is read. If your data is on another sheet, move it to the first sheet or save that sheet as a separate file.
+* **📅 Standard date formats:** Use formats such as `YYYY-MM-DD` or `DD/MM/YYYY`.
+* **📄 Clean structure:** Heavily formatted reports meant for printing usually produce poor results.
+* **📑 One sheet per Excel file:** Only the first sheet of an Excel file is read.
 
 ### 2. What the App Cleans for You
-* Rows and columns that are 100% empty, such as blank rows or columns left over from spreadsheet formatting.
-* Exact duplicate rows, which are rows where every value is identical to another row. Only one copy is kept.
+* Rows and columns that are 100% empty.
+* Exact duplicate rows.
 
 ### 3. Data Source Priority
 * **Priority:** Uploaded files are used before a link. If the uploader holds files, a link in the URL box is ignored.
@@ -407,7 +407,7 @@ Instead of stopping at the chart, the agent checks other columns to explain the 
 * **Session volatility.** The chat, the data, the model, the memory, and the agent live in memory (Streamlit session state). Refreshing the browser clears them, and the data must be loaded again.
 * **Memory grows with the conversation.** The buffer memory keeps the full conversation and sends it with every question, so long conversations use more tokens and more API quota.
 * **Agent overhead.** The agent can take several reasoning steps and several model calls for one question, and each call carries the prompt and the first rows of the data.
-* **Step limit.** LangChain stops an agent after 15 steps. A question that needs more than that ends without a normal answer. In that case, ask a more specific question or split it into smaller questions.
+* **Step limit.** LangChain stops an agent after 15 steps. A question that needs more than that ends without a normal answer.
 * **Text-based ReAct format.** The agent depends on the model writing in a fixed text format. Parsing errors are sent back to the model for a retry, but a model that keeps breaking the format can use up the step limit.
 * **One chart per answer.** Only the current Matplotlib figure is captured. If the agent draws several charts in one answer, only the last active one is shown. Open figures are closed before each question, so an old chart cannot appear in a new answer.
 * **Shared plotting state.** Matplotlib's `pyplot` interface keeps its figures in global state of the server process. When several people use one deployed app at the same time, a chart could in theory appear in another session.
